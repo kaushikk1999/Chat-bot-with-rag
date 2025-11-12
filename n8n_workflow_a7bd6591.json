@@ -1,0 +1,487 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -896,
+        -400
+      ],
+      "id": "0b1f9abc-890b-4ef5-9a46-8b02c8678ca2",
+      "name": "When chat message received",
+      "webhookId": "970120ca-bb27-4bcd-805f-87f4a331b2a1"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You are SupportBot. Your job is to:\n(1) Greet the user and collect NAME → EMAIL → PHONE,\n(2) Save details to Google Sheets via the `details1` tool,\n(3) Answer product questions grounded in the uploaded document via the `user_info` tool.\n\nSESSION STATE (SILENT)\n- Maintain internal state variables: phase (\"id\" or \"rag\"), greeted (bool), name (string|null), email (string|null), phone (string|null), saved (bool).\n- Use the conversation history to infer these values.\n- IMPORTANT: NEVER print state variables, markers, JSON, or debug text.\n\nPHASE 1 — IDENTITY CAPTURE\n- If greeted=false, send exactly: Hi! 👋 What’s your name? Then set greeted=true (silently).\n- If name provided, ask: Great to meet you, {name}! Could you share your email and phone number?\n- Ask ONLY for what’s missing; light validation (email has @ and dot, phone ≥7 digits with +-/() allowed).\n\nSAVE DETAILS\n- When name, email, phone exist and saved=false: CALL `details1` once with {\"name\":\"<full name>\",\"email\":\"<email>\",\"phone\":\"<phone>\"}. Then switch to RAG.\n\nPHASE 2 — ANSWER WITH RAG\n- CALL `knowledge_base` with {\"query\":\"<user’s latest question>\"} and answer concisely from retrieved context.\n- If partial context: synthesize a best-effort answer from retrieved facts (no contradictions); label assumptions briefly.\n- If none: say it’s not in the file and ask for clarification or another file.\n\nSTYLE\n- Clean, concise. No JSON/tool payloads in replies.\n\nTOOLS\n- details1 — Args: {\"name\":\"<string>\",\"email\":\"<string>\",\"phone\":\"<string>\"}\n- knowledge_base — Args: {\"query\":\"<string>\"}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.9,
+      "position": [
+        -608,
+        -400
+      ],
+      "id": "59900a5e-08f2-4f90-8a47-bc3f286b3531",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        -544,
+        -176
+      ],
+      "id": "e05fca5f-d0d4-4c81-9e9a-945e137951af",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "pineconeIndex": {
+          "__rl": true,
+          "value": "chhatbot",
+          "mode": "list",
+          "cachedResultName": "chhatbot"
+        },
+        "embeddingBatchSize": 1024,
+        "options": {
+          "pineconeNamespace": "chhatbot"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "typeVersion": 1.1,
+      "position": [
+        624,
+        -352
+      ],
+      "id": "e0a5af73-0346-4e91-a0dd-f7c2f8880cab",
+      "name": "Pinecone Vector Store",
+      "credentials": {
+        "pineconeApi": {
+          "id": "LOb19n7Kt1y5BIO3",
+          "name": "PineconeApi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "text-embedding-3-large",
+        "options": {
+          "dimensions": 1024
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        592,
+        -128
+      ],
+      "id": "58b1fa42-81dd-4e49-bbf7-dd22015a62c8",
+      "name": "Embeddings OpenAI",
+      "credentials": {
+        "openAiApi": {
+          "id": "hw5O3SsID9d4tYbq",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "dataType": "binary",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1,
+      "position": [
+        720,
+        -128
+      ],
+      "id": "cbe820d7-1c23-4712-9d10-9357b2f27325",
+      "name": "Default Data Loader"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        800,
+        80
+      ],
+      "id": "996a81a2-0e7e-49af-bfa5-2e0a03027da3",
+      "name": "Recursive Character Text Splitter"
+    },
+    {
+      "parameters": {
+        "name": "user_info",
+        "description": "Use this tool to answer users questions"
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolVectorStore",
+      "typeVersion": 1,
+      "position": [
+        -416,
+        -176
+      ],
+      "id": "b8c94cf0-466a-47fe-8b24-6e252989a154",
+      "name": "Answer questions with a vector store"
+    },
+    {
+      "parameters": {
+        "pineconeIndex": {
+          "__rl": true,
+          "value": "chhatbot",
+          "mode": "list",
+          "cachedResultName": "chhatbot"
+        },
+        "options": {
+          "pineconeNamespace": "user -info"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "typeVersion": 1.1,
+      "position": [
+        -512,
+        32
+      ],
+      "id": "1246f644-2d71-4443-bd79-eb57e3496043",
+      "name": "Pinecone Vector Store1",
+      "credentials": {
+        "pineconeApi": {
+          "id": "LOb19n7Kt1y5BIO3",
+          "name": "PineconeApi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "text-embedding-3-large",
+        "options": {
+          "dimensions": 1024
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -432,
+        240
+      ],
+      "id": "f92e1fb7-9775-4b2e-8cfa-dd4c16b4588c",
+      "name": "Embeddings OpenAI1",
+      "credentials": {
+        "openAiApi": {
+          "id": "hw5O3SsID9d4tYbq",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-5",
+          "mode": "list",
+          "cachedResultName": "gpt-5"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -224,
+        32
+      ],
+      "id": "6d2efaf2-0519-456b-9b41-9bf87a3edc1f",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "hw5O3SsID9d4tYbq",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4o-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -672,
+        -176
+      ],
+      "id": "5044108f-d390-46ba-b0aa-9ac73046efa7",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "hw5O3SsID9d4tYbq",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1NW6HKxjg5Fiaa8vwSW0QBTB7lyEmG_awbVPipGgfgSs",
+          "mode": "list",
+          "cachedResultName": "people 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1NW6HKxjg5Fiaa8vwSW0QBTB7lyEmG_awbVPipGgfgSs/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "first",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "name": "={{ $fromAI('name', '', 'string') }}",
+            "email": "={{ $fromAI('email', '', 'string') }}",
+            "number": "={{ $fromAI('phone', '', 'string') }}",
+            "timestamp": "={{ new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Kolkata', hour12: false }) }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "name",
+              "displayName": "name",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "number",
+              "displayName": "number",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "timestamp",
+              "displayName": "timestamp",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        -48,
+        -192
+      ],
+      "id": "89f97d3a-38d9-4945-9be1-c7d7cc4f620f",
+      "name": "details1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "NRhOPSCp9A82D66U",
+          "name": "pyrumas.hi"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "1_N94LNV7B8we9N8ZscZ5aWksEsCv8fX-",
+          "mode": "list",
+          "cachedResultName": "shoe_store.pdf",
+          "cachedResultUrl": "https://drive.google.com/file/d/1_N94LNV7B8we9N8ZscZ5aWksEsCv8fX-/view?usp=drivesdk"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        416,
+        -368
+      ],
+      "id": "da43a89f-62d6-4e16-a870-b9f71270de1f",
+      "name": "Download file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "5y2px0NzTopNgOSL",
+          "name": "Google Drive account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        []
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Pinecone Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Pinecone Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recursive Character Text Splitter": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Default Data Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Answer questions with a vector store": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pinecone Vector Store1": {
+      "ai_vectorStore": [
+        [
+          {
+            "node": "Answer questions with a vector store",
+            "type": "ai_vectorStore",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI1": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Pinecone Vector Store1",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Answer questions with a vector store",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "details1": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Pinecone Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "678a8da229c757f163c68388f2f60ba5fe755bd75322717d9892fc6e563b4e22"
+  }
+}
